@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InRide - Ride Sharing Services</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS for Real India Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        .cream-bg { background-color: #fcfbf7; }
+        .card-shadow { box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.08); }
+        #map { height: 220px; width: 100%; border-radius: 1rem; z-index: 10; }
+    </style>
+</head>
+<body class="cream-bg font-sans text-slate-800 antialiased">
+
+    <!-- Splash Screen -->
+    <div id="splashScreen" class="fixed inset-0 z-50 bg-gradient-to-br from-amber-500 via-orange-500 to-blue-600 flex flex-col items-center justify-center text-white transition-all duration-700">
+        <div class="relative w-32 h-32 mb-4 p-1 bg-white rounded-full shadow-2xl animate-bounce">
+            <img id="splashLogoImg" src="37865.png" alt="InRide Logo" class="w-full h-full object-cover rounded-full">
+        </div>
+        <h1 class="text-3xl font-black tracking-wider">InRide</h1>
+        <p class="text-xs font-semibold bg-black/20 px-4 py-1 rounded-full mt-2">Public Service Agency</p>
+        <p class="text-xs text-amber-200 mt-1">Developer: Joy Kirtaniya</p>
+    </div>
+
+    <!-- Main Container -->
+    <div id="appContainer" class="max-w-md mx-auto min-h-screen flex flex-col relative pb-6 hidden shadow-2xl bg-[#f8f9fa]">
+        
+        <!-- Top Header Bar with Logo & Admin trigger (5 clicks) -->
+        <header class="bg-white px-4 py-3 sticky top-0 z-30 flex justify-between items-center border-b border-gray-200 shadow-sm">
+            <div class="flex items-center space-x-2.5 cursor-pointer" onclick="handleLogoClick()">
+                <img id="headerLogoImg" src="37865.png" alt="Logo" class="w-10 h-10 rounded-full object-cover border border-orange-400 shadow-sm">
+                <div>
+                    <h2 class="font-black text-base text-slate-900 tracking-tight leading-none">InRide</h2>
+                    <p class="text-[10px] text-gray-500 font-semibold mt-0.5">ರೈಡ್ শেয়ারিং সার্ভিস</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2 bg-gray-100 p-1 rounded-full border border-gray-200 text-xs font-bold">
+                <button onclick="switchTab('customer')" id="tabCustomer" class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 shadow-sm transition">Customer</button>
+                <button onclick="switchTab('driver')" id="tabDriver" class="px-3 py-1 rounded-full text-gray-600 transition">Driver</button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col space-y-3 p-3">
+            
+            <!-- CUSTOMER VIEW -->
+            <div id="customerView" class="space-y-3">
+                
+                <!-- Real India Map Preview Area -->
+                <div class="relative w-full rounded-2xl overflow-hidden card-shadow border border-gray-300 bg-white p-2">
+                    <div class="bg-slate-900 text-white px-3 py-1.5 rounded-xl text-xs font-bold mb-2 flex justify-between items-center">
+                        <span class="truncate"><i class="fa-solid fa-map-location-dot text-amber-400 mr-1.5"></i> Tap Map to Set Drop Location</span>
+                        <span id="distanceBadge" class="text-[10px] bg-amber-500 text-slate-950 px-2 py-0.5 rounded font-black">0 km</span>
+                    </div>
+                    <!-- Leaflet Map Container -->
+                    <div id="map"></div>
+                </div>
+
+                <!-- Selected Destination & Schedule Card -->
+                <div class="bg-white p-3 rounded-2xl card-shadow border border-gray-200 space-y-2">
+                    <div class="flex items-center space-x-2 text-xs font-semibold text-slate-700 border-b border-gray-100 pb-2">
+                        <i class="fa-solid fa-location-dot text-red-500"></i>
+                        <span class="truncate" id="displayDropLocation">Drop: Click anywhere on the map above</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs text-gray-500 px-1 pt-1">
+                        <span class="flex items-center"><i class="fa-regular fa-calendar-days text-blue-500 mr-1.5"></i> Instant & Advance Booking</span>
+                        <span class="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Live India Map</span>
+                    </div>
+                </div>
+
+                <!-- Vehicle Category Selection Grid -->
+                <div class="space-y-2">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-gray-500 px-1">Select Ride Category</h3>
+                    
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div onclick="selectCategory('Bike', 10, this)" class="cat-card bg-white p-3 rounded-2xl card-shadow border border-amber-500 bg-amber-50/50 text-center cursor-pointer transition transform active:scale-95">
+                            <div class="text-2xl mb-1">🏍️</div>
+                            <h4 class="font-bold text-xs text-slate-800">Bike</h4>
+                            <p class="text-[10px] font-black text-amber-600 mt-0.5">৳10/km</p>
+                        </div>
+                        <div onclick="selectCategory('Batt. Bike', 6, this)" class="cat-card bg-white p-3 rounded-2xl card-shadow border border-gray-200 text-center cursor-pointer transition transform active:scale-95">
+                            <div class="text-2xl mb-1">🛵</div>
+                            <h4 class="font-bold text-xs text-slate-800">Batt. Bike</h4>
+                            <p class="text-[10px] font-black text-amber-600 mt-0.5">৳6/km</p>
+                        </div>
+                        <div onclick="selectCategory('Auto', 14, this)" class="cat-card bg-white p-3 rounded-2xl card-shadow border border-gray-200 text-center cursor-pointer transition transform active:scale-95">
+                            <div class="text-2xl mb-1">🛺</div>
+                            <h4 class="font-bold text-xs text-slate-800">Auto</h4>
+                            <p class="text-[10px] font-black text-amber-600 mt-0.5">৳14/km</p>
+                        </div>
+                        <div onclick="selectCategory('Toto', 8, this)" class="cat-card bg-white p-3 rounded-2xl card-shadow border border-gray-200 text-center cursor-pointer transition transform active:scale-95">
+                            <div class="text-2xl mb-1">🛺</div>
+                            <h4 class="font-bold text-xs text-slate-800">Toto</h4>
+                            <p class="text-[10px] font-black text-amber-600 mt-0.5">৳8/km</p>
+                        </div>
+                        <div onclick="selectCategory('4-Wheeler', 17, this)" class="cat-card bg-white p-3 rounded-2xl card-shadow border border-gray-200 text-center cursor-pointer transition transform active:scale-95">
+                            <div class="text-2xl mb-1">🚗</div>
+                            <h4 class="font-bold text-xs text-slate-800">4-Wheeler</h4>
+                            <p class="text-[10px] font-black text-amber-600 mt-0.5">৳17/km</p>
+                        </div>
+                        <div onclick="selectCategory('Lorry', 20, this)" class="cat-card bg-white p-3 rounded-2xl card-shadow border border-gray-200 text-center cursor-pointer transition transform active:scale-95">
+                            <div class="text-2xl mb-1">🚚</div>
+                            <h4 class="font-bold text-xs text-slate-800">Lorry</h4>
+                            <p class="text-[10px] font-black text-amber-600 mt-0.5">৳20/km</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Download App / PWA Banner -->
+                <div class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-3.5 rounded-2xl card-shadow flex items-center justify-between border border-slate-800">
+                    <div class="flex items-center space-x-3">
+                        <img id="bannerLogoImg" src="37865.png" alt="App Icon" class="w-10 h-10 rounded-xl object-cover border border-amber-400">
+                        <div>
+                            <h4 class="font-bold text-xs">ডাউনলোড করুন আমাদের অ্যাপ</h4>
+                            <p class="text-[10px] text-slate-300">Download Our PWA App</p>
+                        </div>
+                    </div>
+                    <button onclick="installPWA()" class="bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-[11px] px-3.5 py-2 rounded-xl shadow-md active:scale-95 transition">
+                        <i class="fa-solid fa-cloud-arrow-down mr-1"></i> Install
+                    </button>
+                </div>
+
+                <!-- CALCULATE FARE BUTTON -->
+                <button onclick="triggerBooking()" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-black py-3.5 rounded-2xl shadow-lg text-sm tracking-wide flex items-center justify-center space-x-2 transition transform active:scale-98">
+                    <span>CALCULATE FARE & BOOK</span>
+                    <i class="fa-solid fa-sparkles"></i>
+                </button>
+            </div>
+
+            <!-- DRIVER VIEW WITH WHATSAPP -->
+            <div id="driverView" class="hidden space-y-3">
+                <div id="driverAuthBox" class="bg-white p-4 rounded-2xl card-shadow border border-gray-200 space-y-3">
+                    <h3 class="font-bold text-xs text-slate-800"><i class="fa-solid fa-user-shield text-blue-600 mr-1.5"></i> Driver Registration</h3>
+                    <input type="text" id="driverNameInput" placeholder="Enter your full name" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-xs outline-none focus:border-blue-500">
+                    <input type="tel" id="driverPhoneInput" placeholder="Enter phone number" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-xs outline-none focus:border-blue-500">
+                    <button onclick="registerDriver()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl text-xs shadow">Register & Join</button>
+                    
+                    <!-- Direct WhatsApp Support Button -->
+                    <a href="https://wa.me/918343088730?text=Hello%20Admin,%20I%20want%20to%20register%20as%20a%20driver%20in%20InRide." target="_blank" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center space-x-2 shadow mt-2">
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+                        <span>Contact Admin via WhatsApp</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- CUSTOMER BOOKING MODAL -->
+            <div id="customerLoginModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+                <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-3 card-shadow border border-gray-200">
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <h3 class="font-bold text-sm text-slate-900"><i class="fa-solid fa-receipt text-orange-500 mr-1.5"></i> Fare Calculation & Booking</h3>
+                        <button onclick="closeCustomerLogin()" class="text-gray-400 hover:text-black"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    </div>
+                    <div class="bg-orange-50 p-3 rounded-xl text-xs space-y-1 border border-orange-200">
+                        <p>Selected Ride: <span id="modalRideName" class="font-bold">Toto</span></p>
+                        <p>Total Distance: <span id="modalDistance" class="font-bold">0 km</span></p>
+                        <p class="text-sm font-black text-orange-600 pt-1">Total Estimated Fare: ৳<span id="modalTotalFare">0</span></p>
+                    </div>
+                    <input type="text" id="customerName" placeholder="Your Full Name" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-xs outline-none focus:border-orange-500">
+                    <input type="tel" id="customerPhone" placeholder="Phone Number" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-xs outline-none focus:border-orange-500">
+                    <button onclick="confirmAndBookRide()" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-black py-3 rounded-xl text-xs shadow-md">Confirm & Dispatch Ride</button>
+                </div>
+            </div>
+
+            <!-- ADMIN PANEL MODAL (5 Clicks on Logo) -->
+            <div id="adminPanelModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+                <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-3 card-shadow border border-gray-200 max-h-[90vh] overflow-y-auto">
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <h3 class="font-bold text-sm text-slate-900"><i class="fa-solid fa-lock text-orange-500 mr-1"></i> Admin Panel</h3>
+                        <button onclick="closeAdmin()" class="text-gray-400 hover:text-black"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    </div>
+                    
+                    <div id="adminLoginSection" class="space-y-3">
+                        <p class="text-xs text-gray-500">Enter Admin Password:</p>
+                        <input type="password" id="adminPassInput" placeholder="Password" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-xs outline-none focus:border-orange-500">
+                        <button onclick="verifyAdmin()" class="w-full bg-orange-500 text-slate-950 font-black py-2.5 rounded-xl text-xs">Unlock Panel</button>
+                    </div>
+
+                    <div id="adminDashboardSection" class="hidden space-y-4 text-xs">
+                        <p class="font-bold text-emerald-600 bg-emerald-50 p-2 rounded-lg text-center">Admin Access Granted</p>
+                        
+                        <!-- Logo Upload Section -->
+                        <div class="space-y-1.5 border-b pb-3">
+                            <label class="text-gray-700 font-bold block">Upload New Permanent App Logo</label>
+                            <input type="file" id="logoUploadInput" accept="image/*" class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100">
+                            <button onclick="saveNewLogo()" class="w-full bg-amber-500 text-slate-950 font-black py-2 rounded-lg mt-1">Apply & Save Logo Permanently</button>
+                        </div>
+
+                        <!-- System Update / New Link Section -->
+                        <div class="space-y-1.5 border-b pb-3">
+                            <label class="text-gray-700 font-bold block">App Update Notice / New Version Link</label>
+                            <input type="text" id="newAppLink" placeholder="Enter new app URL" class="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-lg">
+                            <button onclick="publishUpdateNotice()" class="w-full bg-blue-600 text-white font-bold py-2 rounded-lg">Publish Update Banner</button>
+                        </div>
+
+                        <!-- Live Customer Bookings & Drivers List -->
+                        <div class="space-y-2">
+                            <h4 class="font-bold text-slate-800 uppercase">Live Customer Bookings:</h4>
+                            <div id="adminBookingsList" class="bg-gray-50 p-2 rounded-xl max-h-32 overflow-y-auto space-y-1 text-[11px]">
+                                <p class="text-gray-400">No bookings yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Leaflet JS for India Map -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        let logoClickCount = 0;
+        let selectedRideName = "Toto";
+        let selectedRatePerKm = 8;
+        let customerLat = 22.5726, customerLng = 88.3639; // Default Kolkata
+        let dropLat = null, dropLng = null;
+        let calculatedDistanceKm = 0;
+        let map, markerPickup, markerDrop;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // Load saved permanent logo if exists
+            let savedLogo = localStorage.getItem('inride_logo');
+            if(savedLogo) {
+                document.getElementById('splashLogoImg').src = savedLogo;
+                document.getElementById('headerLogoImg').src = savedLogo;
+                document.getElementById('bannerLogoImg').src = savedLogo;
+            }
+
+            setTimeout(() => {
+                document.getElementById('splashScreen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('splashScreen').style.display = 'none';
+                    document.getElementById('appContainer').classList.remove('hidden');
+                    initMap();
+                }, 700);
+            }, 3000);
+        });
+
+        function initMap() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(position => {
+                    customerLat = position.coords.latitude;
+                    customerLng = position.coords.longitude;
+                    setupLeafletMap(customerLat, customerLng);
+                }, () => {
+                    setupLeafletMap(22.5726, 88.3639); // Fallback Kolkata
+                });
+            } else {
+                setupLeafletMap(22.5726, 88.3639);
+            }
+        }
+
+        function setupLeafletMap(lat, lng) {
+            map = L.map('map').setView([lat, lng], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap India'
+            }).addTo(map);
+
+            markerPickup = L.marker([lat, lng]).addTo(map).bindPopup("Your Pickup Location").openPopup();
+
+            map.on('click', function(e) {
+                dropLat = e.latlng.lat;
+                dropLng = e.latlng.lng;
+
+                if (markerDrop) {
+                    markerDrop.setLatLng([dropLat, dropLng]);
+                } else {
+                    markerDrop = L.marker([dropLat, dropLng], {
+                        icon: L.icon({
+                            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/png/marker-icon-red.png',
+                            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+                            iconSize: [25, 41], iconAnchor: [12, 41]
+                        })
+                    }).addTo(map);
+                }
+
+                // Calculate straight-line distance in KM
+                let R = 6371; // Radius of earth in km
+                let dLat = deg2rad(dropLat - customerLat);
+                let dLon = deg2rad(dropLng - customerLng);
+                let a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                        Math.cos(deg2rad(customerLat)) * Math.cos(deg2rad(dropLat)) *
+                        Math.sin(dLon/2) * Math.sin(dLon/2);
+                let c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+                calculatedDistanceKm = Math.max(1, (R * c).toFixed(1)); // Minimum 1 km
+
+                document.getElementById('distanceBadge').innerText = `${calculatedDistanceKm} km`;
+                document.getElementById('displayDropLocation').innerText = `Drop Set: Lat ${dropLat.toFixed(2)}, Lng ${dropLng.toFixed(2)}`;
+            });
+        }
+
+        function deg2rad(deg) {
+            return deg * (Math.PI/180);
+        }
+
+        function switchTab(role) {
+            if(role === 'customer') {
+                document.getElementById('customerView').classList.remove('hidden');
+                document.getElementById('driverView').classList.add('hidden');
+                document.getElementById('tabCustomer').className = "px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-bold shadow-sm transition";
+                document.getElementById('tabDriver').className = "px-3 py-1 rounded-full text-gray-600 transition";
+                setTimeout(() => { map.invalidateSize(); }, 200);
+            } else {
+                document.getElementById('customerView').classList.add('hidden');
+                document.getElementById('driverView').classList.remove('hidden');
+                document.getElementById('tabDriver').className = "px-3 py-1 rounded-full bg-blue-600 text-white font-bold shadow-sm transition";
+                document.getElementById('tabCustomer').className = "px-3 py-1 rounded-full text-gray-600 transition";
+            }
+        }
+
+        function selectCategory(name, rate, element) {
+            selectedRideName = name;
+            selectedRatePerKm = rate;
+            document.querySelectorAll('.cat-card').forEach(el => el.classList.remove('border-amber-500', 'bg-amber-50/50'));
+            element.classList.add('border-amber-500', 'bg-amber-50/50');
+        }
+
+        function triggerBooking() {
+            if(!dropLat) {
+                alert("Please click anywhere on the India map above to select your drop location!");
+                return;
+            }
+            let totalFare = Math.round(calculatedDistanceKm * selectedRatePerKm);
+            document.getElementById('modalRideName').innerText = selectedRideName;
+            document.getElementById('modalDistance').innerText = `${calculatedDistanceKm} km`;
+            document.getElementById('modalTotalFare').innerText = totalFare;
+            document.getElementById('customerLoginModal').classList.remove('hidden');
+        }
+
+        function closeCustomerLogin() {
+            document.getElementById('customerLoginModal').classList.add('hidden');
+        }
+
+        function confirmAndBookRide() {
+            let name = document.getElementById('customerName').value;
+            let phone = document.getElementById('customerPhone').value;
+            if(!name || !phone) {
+                alert("Please enter your name and phone number!");
+                return;
+            }
+
+            let bookingDetails = {
+                name: name,
+                phone: phone,
+                ride: selectedRideName,
+                distance: calculatedDistanceKm,
+                fare: Math.round(calculatedDistanceKm * selectedRatePerKm),
+                time: new Date().toLocaleTimeString()
+            };
+
+            let existingBookings = JSON.parse(localStorage.getItem('inride_bookings') || '[]');
+            existingBookings.push(bookingDetails);
+            localStorage.setItem('inride_bookings', JSON.stringify(existingBookings));
+
+            closeCustomerLogin();
+            alert("Ride booked successfully! Drivers in your area have been notified.");
+            loadAdminBookings();
+        }
+
+        function registerDriver() {
+            let name = document.getElementById('driverNameInput').value;
+            let phone = document.getElementById('driverPhoneInput').value;
+            if(!name || !phone) {
+                alert("Please fill all fields!");
+                return;
+            }
+            alert("Driver registration submitted! Please click WhatsApp button below to verify with admin.");
+        }
+
+        function handleLogoClick() {
+            logoClickCount++;
+            if(logoClickCount >= 5) {
+                logoClickCount = 0;
+                document.getElementById('adminPanelModal').classList.remove('hidden');
+                loadAdminBookings();
+            }
+        }
+
+        function closeAdmin() {
+            document.getElementById('adminPanelModal').classList.add('hidden');
+        }
+
+        function verifyAdmin() {
+            let pass = document.getElementById('adminPassInput').value;
+            if(pass === "78764825500") {
+                document.getElementById('adminLoginSection').classList.add('hidden');
+                document.getElementById('adminDashboardSection').classList.remove('hidden');
+            } else {
+                alert("Incorrect Admin Password!");
+            }
+        }
+
+        function saveNewLogo() {
+            let fileInput = document.getElementById('logoUploadInput');
+            if(fileInput.files && fileInput.files[0]) {
+                let reader = new FileReader();
+                reader.onload = function(e) {
+                    let base64Image = e.target.result;
+                    localStorage.setItem('inride_logo', base64Image);
+                    document.getElementById('splashLogoImg').src = base64Image;
+                    document.getElementById('headerLogoImg').src = base64Image;
+                    document.getElementById('bannerLogoImg').src = base64Image;
+                    alert("Logo updated successfully and saved permanently for this system!");
+                }
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                alert("Please select an image file first!");
+            }
+        }
+
+        function publishUpdateNotice() {
+            let link = document.getElementById('newAppLink').value;
+            if(!link) {
+                alert("Please enter the new update link!");
+                return;
+            }
+            localStorage.setItem('inride_update_link', link);
+            alert("Update notice published! Users will see the download link for the new version.");
+        }
+
+        function loadAdminBookings() {
+            let bookings = JSON.parse(localStorage.getItem('inride_bookings') || '[]');
+            let container = document.getElementById('adminBookingsList');
+            if(bookings.length === 0) {
+                container.innerHTML = `<p class="text-gray-400">No bookings yet.</p>`;
+                return;
+            }
+            container.innerHTML = bookings.map((b, index) => `
+                <div class="bg-white p-2 rounded border border-gray-200">
+                    <p><b>#${index+1} ${b.name}</b> (${b.phone})</p>
+                    <p>Ride: ${b.ride} | Dist: ${b.distance}km | Fare: ৳${b.fare}</p>
+                    <p class="text-[9px] text-gray-400">${b.time}</p>
+                </div>
+            `).join('');
+        }
+
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+        });
+
+        function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    deferredPrompt = null;
+                });
+            } else {
+                alert("To install as an app, tap your browser menu (3 dots at top-right) and select 'Add to Home Screen' or 'Install App'.");
+            }
+        }
+    </script>
+</body>
+</html>
